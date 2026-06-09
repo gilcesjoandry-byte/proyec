@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Representante - UEF Benito Juárez</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; }
+        .navbar {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .btn-nav { background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+        .container { max-width: 900px; margin: 20px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card h2 { margin-bottom: 15px; border-left: 4px solid #11998e; padding-left: 12px; }
+        .student-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-align: center; }
+        .student-card h3 { font-size: 22px; margin-bottom: 5px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat { text-align: center; padding: 15px; background: #f8f9fa; border-radius: 15px; }
+        .stat .number { font-size: 32px; font-weight: bold; color: #11998e; }
+        .stat .label { color: #666; font-size: 12px; margin-top: 5px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; }
+        .presente { color: #10b981; font-weight: bold; }
+        @media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr; } .navbar { flex-direction: column; gap: 10px; } }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>👪 Portal del Representante - UEF Benito Juárez</h1>
+        <button class="btn-nav" onclick="cerrarSesion()">🚪 Salir</button>
+    </div>
+
+    <div class="container">
+        <div class="card student-card" id="infoEstudiante">
+            <h3 id="nombreEstudiante">Cargando...</h3>
+            <p id="cursoEstudiante"></p>
+            <p id="matriculaEstudiante" style="font-size: 12px; margin-top: 8px;"></p>
+        </div>
+
+        <div class="card">
+            <h2>📊 Resumen de Asistencia</h2>
+            <div class="stats-grid">
+                <div class="stat"><div class="number" id="totalDias">0</div><div class="label">Días totales</div></div>
+                <div class="stat"><div class="number" id="presentes">0</div><div class="label">Presentes</div></div>
+                <div class="stat"><div class="number" id="porcentaje">0%</div><div class="label">Asistencia</div></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📋 Historial de Asistencia</h2>
+            <div style="overflow-x: auto;">
+                <table id="tablaAsistencias">
+                    <thead><tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Estado</th></tr></thead>
+                    <tbody id="asistenciasBody"><tr><td colspan="4">Cargando...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const usuarioActual = JSON.parse(localStorage.getItem('usuario_actual'));
+        if (!usuarioActual || usuarioActual.rol !== 'representante') window.location.href = 'index.html';
+
+        function cargarDatos() {
+            const data = JSON.parse(localStorage.getItem('sistema_asistencia'));
+            const estudiante = data.estudiantes.find(e => e.id === usuarioActual.estudianteId);
+            
+            if (estudiante) {
+                document.getElementById('nombreEstudiante').innerHTML = `🎓 ${estudiante.nombre}`;
+                document.getElementById('cursoEstudiante').innerHTML = `Curso: ${estudiante.curso}`;
+                document.getElementById('matriculaEstudiante').innerHTML = `Matrícula: ${estudiante.matricula}`;
+            } else {
+                document.getElementById('nombreEstudiante').innerHTML = 'Estudiante no encontrado';
+            }
+            
+            const asistencias = data.asistencias.filter(a => a.estudianteId === usuarioActual.estudianteId);
+            const tbody = document.getElementById('asistenciasBody');
+            
+            if (asistencias.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4">No hay registros de asistencia</td></tr>';
+                document.getElementById('totalDias').innerText = '0';
+                document.getElementById('presentes').innerText = '0';
+                document.getElementById('porcentaje').innerText = '0%';
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            asistencias.forEach(a => {
+                tbody.innerHTML += `<tr><td>${a.fecha}</td><td>${a.horaEntrada || '—'}</td><td>${a.horaSalida || '—'}</td><td class="${a.horaEntrada ? 'presente' : ''}">${a.horaEntrada ? '✅ Presente' : '❌ Ausente'}</td></tr>`;
+            });
+            
+            const totalDias = asistencias.length;
+            const presentes = asistencias.filter(a => a.horaEntrada).length;
+            const porcentaje = totalDias > 0 ? Math.round((presentes / totalDias) * 100) : 0;
+            
+            document.getElementById('totalDias').innerText = totalDias;
+            document.getElementById('presentes').innerText = presentes;
+            document.getElementById('porcentaje').innerText = `${porcentaje}%`;
+        }
+        
+        function cerrarSesion() { localStorage.removeItem('usuario_actual'); window.location.href = 'index.html'; }
+        cargarDatos();
+    </script>
+</body>
+</html>

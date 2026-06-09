@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Asistencia UEF Benito Juárez</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 420px;
+            max-width: 100%;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .logo {
+            text-align: center;
+            font-size: 50px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 25px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            margin-bottom: -2px;
+        }
+
+        .form-panel {
+            display: none;
+        }
+
+        .form-panel.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .message {
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d1fae5;
+            color: #065f46;
+            display: block;
+        }
+
+        .message.error {
+            background: #fee2e2;
+            color: #991b1b;
+            display: block;
+        }
+
+        .info-demo {
+            margin-top: 20px;
+            font-size: 11px;
+            text-align: center;
+            color: #666;
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        small {
+            display: block;
+            margin-top: 5px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🏫</div>
+        <h1>UEF Benito Juárez</h1>
+        <div class="subtitle">Sistema de Control de Asistencia</div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="cambiarPestana('login')">🔐 Iniciar Sesión</button>
+            <button class="tab-btn" onclick="cambiarPestana('register')">📝 Crear Cuenta</button>
+        </div>
+
+        <!-- Panel Login -->
+        <div id="loginPanel" class="form-panel active">
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>📧 Correo electrónico</label>
+                    <input type="email" id="loginEmail" required placeholder="ejemplo@correo.com">
+                </div>
+                <div class="form-group">
+                    <label>🔒 Contraseña</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••">
+                </div>
+                <div class="form-group">
+                    <label>👤 Tipo de usuario</label>
+                    <select id="loginRol">
+                        <option value="profesor">👨‍🏫 Profesor</option>
+                        <option value="representante">👪 Representante</option>
+                    </select>
+                </div>
+                <button type="submit">Ingresar</button>
+            </form>
+            <div id="loginMessage" class="message"></div>
+        </div>
+
+        <!-- Panel Registro -->
+        <div id="registerPanel" class="form-panel">
+            <form id="registerForm">
+                <div class="form-group">
+                    <label>👤 Tipo de cuenta</label>
+                    <select id="registerRol" required onchange="mostrarCampoEstudiante()">
+                        <option value="profesor">👨‍🏫 Profesor</option>
+                        <option value="representante">👪 Representante (Padre/Madre)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📝 Nombre completo</label>
+                    <input type="text" id="registerNombre" required placeholder="Ej: María Pérez">
+                </div>
+                <div class="form-group">
+                    <label>📧 Correo electrónico</label>
+                    <input type="email" id="registerEmail" required placeholder="ejemplo@correo.com">
+                </div>
+                <div class="form-group">
+                    <label>🔒 Contraseña</label>
+                    <input type="password" id="registerPassword" required placeholder="Mínimo 4 caracteres">
+                </div>
+                <div class="form-group">
+                    <label>📱 Teléfono (opcional)</label>
+                    <input type="text" id="registerTelefono" placeholder="0991234567">
+                </div>
+                <div class="form-group" id="campoEstudianteId" style="display: none;">
+                    <label>🎓 ID del Estudiante</label>
+                    <input type="text" id="registerEstudianteId" placeholder="Ej: 1734567890123">
+                    <small>Pídele el ID al profesor de tu hijo</small>
+                </div>
+                <button type="submit">Crear Cuenta</button>
+            </form>
+            <div id="registerMessage" class="message"></div>
+            <div class="info-demo">
+                <strong>📌 Cuenta demo profesor:</strong><br>
+                admin@colegio.com / admin
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inicializar base de datos
+        if (!localStorage.getItem('sistema_asistencia')) {
+            const datosIniciales = {
+                profesores: [
+                    { id: 1, email: 'admin@colegio.com', password: 'admin', nombre: 'Prof. Administrador', telefono: '' }
+                ],
+                representantes: [],
+                estudiantes: [],
+                asistencias: []
+            };
+            localStorage.setItem('sistema_asistencia', JSON.stringify(datosIniciales));
+            console.log('Base de datos inicializada');
+        }
+
+        function cambiarPestana(pestana) {
+            const loginPanel = document.getElementById('loginPanel');
+            const registerPanel = document.getElementById('registerPanel');
+            const btns = document.querySelectorAll('.tab-btn');
+            
+            if (pestana === 'login') {
+                loginPanel.classList.add('active');
+                registerPanel.classList.remove('active');
+                btns[0].classList.add('active');
+                btns[1].classList.remove('active');
+            } else {
+                loginPanel.classList.remove('active');
+                registerPanel.classList.add('active');
+                btns[0].classList.remove('active');
+                btns[1].classList.add('active');
+            }
+        }
+
+        function mostrarCampoEstudiante() {
+            const rol = document.getElementById('registerRol').value;
+            const campo = document.getElementById('campoEstudianteId');
+            campo.style.display = rol === 'representante' ? 'block' : 'none';
+        }
+
+        function mostrarMensaje(elemento, mensaje, tipo) {
+            elemento.textContent = mensaje;
+            elemento.className = 'message ' + tipo;
+            setTimeout(() => {
+                elemento.style.display = 'none';
+            }, 4000);
+        }
+
+        // LOGIN
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const rol = document.getElementById('loginRol').value;
+            const data = JSON.parse(localStorage.getItem('sistema_asistencia'));
+            const msgDiv = document.getElementById('loginMessage');
+            
+            if (rol === 'profesor') {
+                const profesor = data.profesores.find(p => p.email === email && p.password === password);
+                if (profesor) {
+                    localStorage.setItem('usuario_actual', JSON.stringify({
+                        id: profesor.id,
+                        nombre: profesor.nombre,
+                        rol: 'profesor'
+                    }));
+                    window.location.href = 'dashboard.html';
+                } else {
+                    mostrarMensaje(msgDiv, '❌ Correo o contraseña incorrectos', 'error');
+                }
+            } else {
+                const representante = data.representantes.find(r => r.email === email && r.password === password);
+                if (representante) {
+                    localStorage.setItem('usuario_actual', JSON.stringify({
+                        id: representante.id,
+                        nombre: representante.nombre,
+                        rol: 'representante',
+                        estudianteId: representante.estudianteId
+                    }));
+                    window.location.href = 'representante.html';
+                } else {
+                    mostrarMensaje(msgDiv, '❌ Correo o contraseña incorrectos', 'error');
+                }
+            }
+        });
+
+        // REGISTRO
+        document.getElementById('registerForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const rol = document.getElementById('registerRol').value;
+            const nombre = document.getElementById('registerNombre').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = document.getElementById('registerPassword').value;
+            const telefono = document.getElementById('registerTelefono').value;
+            const estudianteId = document.getElementById('registerEstudianteId').value;
+            const msgDiv = document.getElementById('registerMessage');
+            
+            if (!nombre || !email || !password) {
+                mostrarMensaje(msgDiv, '❌ Todos los campos obligatorios deben estar llenos', 'error');
+                return;
+            }
+            
+            if (password.length < 4) {
+                mostrarMensaje(msgDiv, '❌ La contraseña debe tener al menos 4 caracteres', 'error');
+                return;
+            }
+            
+            const data = JSON.parse(localStorage.getItem('sistema_asistencia'));
+            
+            if (data.profesores.some(p => p.email === email) || data.representantes.some(r => r.email === email)) {
+                mostrarMensaje(msgDiv, '❌ Este correo ya está registrado', 'error');
+                return;
+            }
+            
+            if (rol === 'profesor') {
+                data.profesores.push({
+                    id: Date.now(),
+                    email: email,
+                    password: password,
+                    nombre: nombre,
+                    telefono: telefono || ''
+                });
+                localStorage.setItem('sistema_asistencia', JSON.stringify(data));
+                mostrarMensaje(msgDiv, '✅ ¡Cuenta de profesor creada! Ahora inicia sesión', 'success');
+                setTimeout(() => cambiarPestana('login'), 2000);
+            } else {
+                if (!estudianteId) {
+                    mostrarMensaje(msgDiv, '❌ Necesitas el ID del estudiante. Pídeselo al profesor', 'error');
+                    return;
+                }
+                
+                const estudianteExiste = data.estudiantes.some(e => e.id == estudianteId);
+                if (!estudianteExiste) {
+                    mostrarMensaje(msgDiv, '❌ No se encontró un estudiante con ese ID', 'error');
+                    return;
+                }
+                
+                data.representantes.push({
+                    id: Date.now(),
+                    nombre: nombre,
+                    email: email,
+                    password: password,
+                    telefono: telefono || '',
+                    estudianteId: parseInt(estudianteId)
+                });
+                localStorage.setItem('sistema_asistencia', JSON.stringify(data));
+                mostrarMensaje(msgDiv, '✅ ¡Cuenta de representante creada! Ahora inicia sesión', 'success');
+                setTimeout(() => cambiarPestana('login'), 2000);
+            }
+            
+            document.getElementById('registerForm').reset();
+            document.getElementById('campoEstudianteId').style.display = 'none';
+        });
+    </script>
+</body>
+</html>

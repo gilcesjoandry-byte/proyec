@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Profesor - UEF Benito Juárez</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .btn-nav {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        .btn-nav:hover { background: rgba(255,255,255,0.3); }
+        .container { max-width: 1300px; margin: 20px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card h2 { margin-bottom: 15px; color: #333; border-left: 4px solid #667eea; padding-left: 12px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #555; }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        button:hover { background: #5a67d8; }
+        .btn-sm { padding: 5px 12px; font-size: 12px; background: #10b981; }
+        .btn-sm:hover { background: #059669; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; }
+        .stats { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            flex: 1;
+            text-align: center;
+        }
+        .stat-box .number { font-size: 32px; font-weight: bold; }
+        .mensaje { padding: 10px; margin-top: 10px; border-radius: 8px; display: none; }
+        .exito { background: #d4edda; color: #155724; display: block; }
+        .error { background: #f8d7da; color: #721c24; display: block; }
+        @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } .navbar { flex-direction: column; gap: 10px; } }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>🏫 UEF Benito Juárez - Panel Profesor</h1>
+        <div>
+            <button class="btn-nav" onclick="irAEscaner()">📷 Escáner QR</button>
+            <button class="btn-nav" onclick="cerrarSesion()">🚪 Salir</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="stats">
+            <div class="stat-box"><div class="number" id="totalEstudiantes">0</div><div>Estudiantes</div></div>
+            <div class="stat-box"><div class="number" id="presentesHoy">0</div><div>Presentes Hoy</div></div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h2>➕ Registrar Estudiante</h2>
+                <div>
+                    <div class="form-group">
+                        <label>Nombre completo:</label>
+                        <input type="text" id="nombre" placeholder="Ej: María González">
+                    </div>
+                    <div class="form-group">
+                        <label>Matrícula (código único):</label>
+                        <input type="text" id="matricula" placeholder="Ej: 2024-001">
+                    </div>
+                    <div class="form-group">
+                        <label>Curso:</label>
+                        <input type="text" id="curso" placeholder="Ej: 3ro BGU A">
+                    </div>
+                    <button onclick="registrarEstudiante()">Registrar Estudiante</button>
+                </div>
+                <div id="mensajeForm" class="mensaje"></div>
+            </div>
+
+            <div class="card">
+                <h2>📋 Lista de Estudiantes</h2>
+                <div style="overflow-x: auto;">
+                    <table id="tablaEstudiantes">
+                        <thead><tr><th>ID</th><th>Nombre</th><th>Matrícula</th><th>Curso</th><th>QR</th></tr></thead>
+                        <tbody id="cuerpoEstudiantes"><tr><td colspan="5">Cargando...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📊 Asistencias de Hoy</h2>
+            <div style="overflow-x: auto;">
+                <table id="tablaAsistencias">
+                    <thead><tr><th>Estudiante</th><th>Matrícula</th><th>Entrada</th><th>Salida</th></tr></thead>
+                    <tbody id="cuerpoAsistencias"><tr><td colspan="4">Cargando...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function inicializarBaseDatos() {
+            if (!localStorage.getItem('sistema_asistencia')) {
+                localStorage.setItem('sistema_asistencia', JSON.stringify({
+                    profesores: [{ id: 1, email: 'admin@colegio.com', password: 'admin', nombre: 'Administrador' }],
+                    representantes: [],
+                    estudiantes: [],
+                    asistencias: []
+                }));
+            }
+        }
+
+        function registrarEstudiante() {
+            const nombre = document.getElementById('nombre').value.trim();
+            const matricula = document.getElementById('matricula').value.trim();
+            const curso = document.getElementById('curso').value.trim();
+            
+            if (!nombre || !matricula || !curso) {
+                mostrarMensaje('❌ Complete todos los campos', 'error');
+                return;
+            }
+            
+            const data = JSON.parse(localStorage.getItem('sistema_asistencia'));
+            
+            if (data.estudiantes.some(e => e.matricula === matricula)) {
+                mostrarMensaje('❌ Ya existe un estudiante con esa matrícula', 'error');
+                return;
+            }
+            
+            const nuevo = { id: Date.now(), nombre, matricula, curso };
+            data.estudiantes.push(nuevo);
+            localStorage.setItem('sistema_asistencia', JSON.stringify(data));
+            
+            mostrarMensaje('✅ Estudiante registrado. ID: ' + nuevo.id, 'exito');
+            document.getElementById('nombre').value = '';
+            document.getElementById('matricula').value = '';
+            document.getElementById('curso').value = '';
+            cargarEstudiantes();
+            cargarAsistencias();
+        }
+        
+        function mostrarMensaje(texto, tipo) {
+            const msg = document.getElementById('mensajeForm');
+            msg.textContent = texto;
+            msg.className = 'mensaje ' + tipo;
+            setTimeout(() => msg.className = 'mensaje', 3000);
+        }
+
+        function cargarEstudiantes() {
+            const data = JSON.parse(localStorage.getItem('sistema_asistencia'));
+            const tbody = document.getElementById('cuerpoEstudiantes');
+            
+            if (!data.estudiantes.length) {
+                tbody.innerHTML = '<tr><td colspan="5">No hay estudiantes registrados</td></tr>';
+                document.getElementById('totalEstudiantes').innerText = '0';
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            data.estudiantes.forEach(e => {
+                tbody.innerHTML += `<tr>
+                    <td>${e.id}</td>
+                    <td>${e.nombre}</td>
+                    <td>${e.matricula}</td>
+                    <td>${e.curso}</td>
+                    <td><button class="btn-sm" onclick="generarQR('${e.matricula}', '${e.nombre}')">📱 Generar QR</button></td>
+                </tr>`;
+            });
+            document.getElementById('totalEstudiantes').innerText = data.estudiantes.length;
+        }
+
+        function cargarAsistencias() {
+            const data = JSON.parse(localStorage.getItem('sistema_asistencia'));
+            const hoy = new Date().toISOString().split('T')[0];
+            const asistenciasHoy = data.asistencias.filter(a => a.fecha === hoy);
+            const tbody = document.getElementById('cuerpoAsistencias');
+            
+            if (!asistenciasHoy.length) {
+                tbody.innerHTML = '<tr><td colspan="4">No hay asistencias hoy</td></tr>';
+                document.getElementById('presentesHoy').innerText = '0';
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            let presentes = 0;
+            asistenciasHoy.forEach(a => {
+                const estudiante = data.estudiantes.find(e => e.id === a.estudianteId);
+                if (a.horaEntrada) presentes++;
+                tbody.innerHTML += `<tr>
+                    <td>${estudiante ? estudiante.nombre : 'Desconocido'}</td>
+                    <td>${estudiante ? estudiante.matricula : '-'}</td>
+                    <td>${a.horaEntrada || '—'}</td>
+                    <td>${a.horaSalida || '—'}</td>
+                </tr>`;
+            });
+            document.getElementById('presentesHoy').innerText = presentes;
+        }
+
+        function generarQR(matricula, nombre) {
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${matricula}`;
+            const ventana = window.open('', '_blank');
+            ventana.document.write(`
+                <html><head><title>QR - ${nombre}</title>
+                <style>body{font-family:Arial;display:flex;justify-content:center;align-items:center;height:100vh;background:#f0f2f5;margin:0}
+                .card{background:white;padding:30px;border-radius:20px;text-align:center}
+                img{border:3px solid #667eea;border-radius:15px;padding:10px}
+                button{margin-top:20px;padding:10px20px;background:#667eea;color:white;border:none;border-radius:8px;cursor:pointer}
+                @media print{button{display:none}}</style>
+                </head><body>
+                <div class="card"><h2>🏫 UEF Benito Juárez</h2><h3>${nombre}</h3><p>Matrícula: ${matricula}</p>
+                <img src="${qrUrl}"><br><button onclick="window.print()">🖨️ Imprimir QR</button></div>
+                </body></html>
+            `);
+        }
+
+        function irAEscaner() { window.location.href = 'scanner.html'; }
+        function cerrarSesion() { localStorage.removeItem('usuario_actual'); window.location.href = 'index.html'; }
+
+        const usuarioActual = JSON.parse(localStorage.getItem('usuario_actual'));
+        if (!usuarioActual || usuarioActual.rol !== 'profesor') window.location.href = 'index.html';
+        
+        inicializarBaseDatos();
+        cargarEstudiantes();
+        cargarAsistencias();
+    </script>
+</body>
+</html>
